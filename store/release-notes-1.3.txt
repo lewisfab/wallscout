@@ -1,0 +1,5 @@
+<en-US>
+• New: NASA's Astronomy Picture of the Day. Choose it under Image source, on its own or alongside your Wallhaven searches.
+• New: Strict term matching, so a search for "space" doesn't bring up a jet in a museum.
+• Fixed: settings menus sometimes showed too few choices or saved the wrong one.
+</en-US>

@@ -21,6 +21,8 @@ STEER IT, DON'T MANAGE IT
 • Search terms set the mood; Wallscout picks one each time.
 • Exclude anything you never want to see.
 • "Photos only" skips anime, digital art and renders.
+• "Strict term matching" only uses images actually tagged with your search term, not ones that just mention it.
+• Into the night sky? Choose NASA's Astronomy Picture of the Day, on its own or mixed in with your searches.
 • Portrait-friendly and sharp: prefer images that fit your phone's tall screen, and turn on "Sharp images only" to skip any that would be stretched.
 • Use different images on your home and lock screens, or the same one on both.
 
@@ -35,12 +37,12 @@ WHEN ONE'S A KEEPER
 Star it. Turn on "Include favorites" and your favorites can come back around in the rotation, and your recent history is there if you want an earlier wallpaper back. You can also save the full-size image to your photos, or fine-tune brightness, saturation and blur.
 
 PRIVATE BY DESIGN
-No account, no ads, no tracking. Your settings stay on your phone. Wallscout only talks to Wallhaven to find and download wallpapers.
+No account, no ads, no tracking. Your settings stay on your phone. Wallscout only talks to Wallhaven, and to NASA if you choose the Astronomy Picture of the Day, to find and download wallpapers.
 
 SAFE FOR WORK, ALWAYS
 Wallscout only requests images Wallhaven marks safe-for-work. NSFW and suggestive images are always excluded, and there is no setting to turn them on.
 
-Images are provided by wallhaven.cc. Tap any preview to see its page, uploader and original source. Wallscout is an independent app and is not affiliated with Wallhaven.
+Images are provided by wallhaven.cc and, if you choose it, NASA's Astronomy Picture of the Day (science.nasa.gov/apod). Tap any preview to see its page and credit. Wallscout is an independent app and is not affiliated with or endorsed by Wallhaven or NASA.
 
 
 GRAPHICS (files in this folder)

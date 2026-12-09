@@ -13,8 +13,8 @@ android {
         applicationId = "com.lewisfab.freshwall"
         minSdk = 31
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
 
     // Signing keys live in signing/, which isn't in the repository (see README.md). Without them,

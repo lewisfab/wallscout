@@ -47,7 +47,7 @@ Wallscout has no accounts, analytics or ads. Settings stay on the device, and th
 
 ## Credits
 
-- Wallpapers come from [wallhaven.cc](https://wallhaven.cc) through its public API. Wallscout is an independent app and is not affiliated with Wallhaven.
+- Wallpapers come from [wallhaven.cc](https://wallhaven.cc) through its public API. Wallscout is an independent app and is not affiliated with or endorsed by Wallhaven or NASA.
 - The Astronomy Picture of the Day comes from NASA's public feed at [science.nasa.gov/apod](https://science.nasa.gov/apod/). Each picture's page names its photographer and copyright.
 - The images in the store screenshots and feature graphic are from NASA's Image and Video Library; see [store/image-credits.txt](store/image-credits.txt).
 
