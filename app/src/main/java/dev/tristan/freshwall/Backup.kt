@@ -18,7 +18,7 @@ object Backup {
 
     /** Saved state that describes the current wallpapers rather than your settings. */
     private val SKIP = setOf(
-        Prefs.KEY_STATUS, Prefs.KEY_REFRESHING, Prefs.KEY_PAUSED_UNTIL, "appliedAdjust", "recent", Preview.KEY_SHARED,
+        Prefs.KEY_STATUS, Prefs.KEY_REFRESHING, Prefs.KEY_PAUSED_UNTIL, "appliedAdjust", "recent", "apodTried", Preview.KEY_SHARED,
     ) + Preview.entries.flatMap { listOf(it.urlKey, it.idKey, it.timeKey) }
 
     fun export(context: Context, uri: Uri) {

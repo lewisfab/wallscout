@@ -16,6 +16,8 @@ Tell it what you're into, like space, mountains or the ocean, and Wallscout sear
 ## Features
 
 - Your own search terms (one is picked each change) and excluded terms
+- Optional NASA Astronomy Picture of the Day, on its own or alongside your searches
+- "Strict term matching": only images tagged with your search term, not ones that just mention it
 - Changes every hour up to once a day, at about the time you choose, optionally only on Wi-Fi
 - Different images for home and lock screens, or one for both
 - "Photos only", portrait preference and "Sharp images only" (skips images smaller than your screen)
@@ -41,11 +43,12 @@ Debug builds use their own application ID, so they install alongside the Google 
 
 ## Privacy
 
-Wallscout has no accounts, analytics or ads. Settings stay on the device, and the app only talks to Wallhaven to search for and download images. Full policy: <https://lewisfab.github.io/wallscout-privacy/>
+Wallscout has no accounts, analytics or ads. Settings stay on the device, and the app only talks to Wallhaven to search for and download images, and to NASA for the Astronomy Picture of the Day when that's turned on. Full policy: <https://lewisfab.github.io/wallscout-privacy/>
 
 ## Credits
 
 - Wallpapers come from [wallhaven.cc](https://wallhaven.cc) through its public API. Wallscout is an independent app and is not affiliated with Wallhaven.
+- The Astronomy Picture of the Day comes from NASA's public feed at [science.nasa.gov/apod](https://science.nasa.gov/apod/). Each picture's page names its photographer and copyright.
 - The images in the store screenshots and feature graphic are from NASA's Image and Video Library; see [store/image-credits.txt](store/image-credits.txt).
 
 ## License

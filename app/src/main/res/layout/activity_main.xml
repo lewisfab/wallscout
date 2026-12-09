@@ -197,25 +197,49 @@
                     android:layout_marginBottom="4dp"
                     android:text="Images from wallhaven.cc, safe-for-work only (NSFW is always excluded). Tap a preview to see its page, uploader and original source." />
 
-                <TextView style="@style/Label" android:layout_marginTop="4dp" android:text="Search terms (one is picked each change)" />
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/searchChips"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    app:chipSpacingHorizontal="8dp"
-                    app:chipSpacingVertical="2dp" />
-
-
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Dropdown"
-                    android:hint="Pick images from">
+                    android:hint="Images from">
                     <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                        android:id="@+id/sort"
+                        android:id="@+id/source"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none" />
                 </com.google.android.material.textfield.TextInputLayout>
+
+                <!-- How the Astronomy Picture of the Day is used; shown when it's a source. -->
+                <TextView
+                    android:id="@+id/apodNote"
+                    style="@style/Label"
+                    android:layout_marginTop="8dp"
+                    android:visibility="gone" />
+
+                <!-- Wallhaven only: hidden when NASA's picture of the day is the only source. -->
+                <LinearLayout
+                    android:id="@+id/wallhavenTerms"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView style="@style/Label" android:layout_marginTop="12dp" android:text="Search terms (one is picked each change)" />
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/searchChips"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        app:chipSpacingHorizontal="8dp"
+                        app:chipSpacingVertical="2dp" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Dropdown"
+                        android:hint="Pick images from">
+                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                            android:id="@+id/sort"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="none" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
 
                 <LinearLayout
                     style="@style/NavRow">
@@ -225,7 +249,7 @@
                         android:layout_weight="1"
                         android:orientation="vertical">
                         <TextView style="@style/RowTitle" android:text="Include favorites" />
-                        <TextView style="@style/Label" android:text="Favorites count as one more search term" />
+                        <TextView android:id="@+id/includeFavoritesLabel" style="@style/Label" android:text="Favorites count as one more search term" />
                     </LinearLayout>
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/includeFavorites"
@@ -234,30 +258,55 @@
                         android:layout_marginStart="12dp" />
                 </LinearLayout>
 
-                <TextView style="@style/Label" android:layout_marginTop="12dp" android:text="Excluded terms (never show)" />
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/excludeChips"
+                <!-- Wallhaven only, like the search terms above. -->
+                <LinearLayout
+                    android:id="@+id/wallhavenFilters"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    app:chipSpacingHorizontal="8dp"
-                    app:chipSpacingVertical="2dp" />
+                    android:orientation="vertical">
 
-                <LinearLayout
-                    style="@style/NavRow">
+                    <TextView style="@style/Label" android:layout_marginTop="12dp" android:text="Excluded terms (never show)" />
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/excludeChips"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        app:chipSpacingHorizontal="8dp"
+                        app:chipSpacingVertical="2dp" />
+
                     <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-                        <TextView style="@style/RowTitle" android:text="Photos only" />
-                        <TextView style="@style/Label" android:text="Skip anime, digital art and renders" />
+                        style="@style/NavRow">
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView style="@style/RowTitle" android:text="Photos only" />
+                            <TextView style="@style/Label" android:text="Skip anime, digital art and renders" />
+                        </LinearLayout>
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/photosOnly"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp" />
                     </LinearLayout>
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/photosOnly"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp" />
+
+                    <LinearLayout
+                        style="@style/NavRow">
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView style="@style/RowTitle" android:text="Strict term matching" />
+                            <TextView style="@style/Label" android:text="Only use images tagged with your search term, not ones that just mention it" />
+                        </LinearLayout>
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/strictTerms"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

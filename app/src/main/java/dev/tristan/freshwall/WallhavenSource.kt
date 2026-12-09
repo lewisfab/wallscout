@@ -13,6 +13,8 @@ data class Wallpaper(
     val pageUrl: String,
     val width: Int,
     val height: Int,
+    /** Shown in the status line; only NASA pictures have one. */
+    val title: String? = null,
 )
 
 /** Wallhaven's public search API (no key needed for SFW content, 45 requests/minute). */
@@ -52,6 +54,17 @@ object WallhavenSource {
         return Page(wallpapers, json.getJSONObject("meta").optInt("last_page", 1))
     }
 
+    /** The names of an image's tags, each followed by its aliases (other names for the same tag). */
+    fun tags(id: String): List<List<String>> {
+        val json = JSONObject(String(get("https://wallhaven.cc/api/v1/w/$id"), Charsets.UTF_8))
+        val tags = json.getJSONObject("data").getJSONArray("tags")
+        return (0 until tags.length()).map { i ->
+            val t = tags.getJSONObject(i)
+            val alias = if (t.isNull("alias")) "" else t.getString("alias")
+            listOf(t.getString("name")) + alias.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        }
+    }
+
     fun download(url: String): ByteArray = get(url, maxBytes = 60 shl 20)
 
     private fun get(url: String, maxBytes: Int = 5 shl 20): ByteArray {
@@ -64,7 +77,7 @@ object WallhavenSource {
             when (val code = conn.responseCode) {
                 200 -> {}
                 429 -> throw RateLimited()
-                else -> throw IOException("Wallhaven returned HTTP $code")
+                else -> throw IOException("${conn.url.host} returned HTTP $code")
             }
             val out = ByteArrayOutputStream()
             conn.inputStream.use { input ->

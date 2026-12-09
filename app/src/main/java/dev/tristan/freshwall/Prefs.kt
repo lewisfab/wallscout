@@ -13,6 +13,13 @@ enum class Sort(val label: String, val sorting: String, val topRange: String?) {
     RANDOM("Random", "random", null),
 }
 
+/** Where wallpapers come from. */
+enum class Source(val label: String) {
+    WALLHAVEN("Wallhaven search"),
+    APOD("NASA Astronomy Picture of the Day"),
+    BOTH("NASA APOD + Wallhaven"),
+}
+
 enum class Target(val label: String) {
     BOTH_DIFFERENT("Home + lock screen (different images)"),
     BOTH_SAME("Home + lock screen (same image)"),
@@ -76,6 +83,15 @@ class Prefs(private val context: Context) {
     var photosOnly: Boolean
         get() = sp.getBoolean("photosOnly", true)
         set(v) = sp.edit().putBoolean("photosOnly", v).apply()
+
+    var source: Source
+        get() = Source.entries.getOrElse(sp.getInt("imageSource", 0)) { Source.WALLHAVEN }
+        set(v) = sp.edit().putInt("imageSource", v.ordinal).apply()
+
+    /** Only use images tagged with the search term itself (see [TagCheck]), falling back if there are none. */
+    var strictTerms: Boolean
+        get() = sp.getBoolean("strictTerms", false)
+        set(v) = sp.edit().putBoolean("strictTerms", v).apply()
 
     var sort: Sort
         get() = Sort.entries.getOrElse(sp.getInt("wallhavenSort", 0)) { Sort.FAVORITES }
@@ -261,7 +277,7 @@ class Prefs(private val context: Context) {
         const val KEY_PAUSED_UNTIL = "pausedUntil"
         val INTERVALS = listOf(1, 3, 6, 9, 12, 24)
         const val KEY_REFRESHING = "refreshing"
-        const val WORKING = "Working… (searching Wallhaven)"
+        const val WORKING = "Working… (finding a wallpaper)"
 
         /** History shows this many; a couple more are kept since the ones on screen are hidden there. */
         const val HISTORY_SHOWN = 12

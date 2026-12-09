@@ -29,8 +29,9 @@ class WallpaperChanger(private val context: Context) {
      * Returns a status line for the UI.
      */
     fun run(only: Set<Preview>? = null): String {
+        val mode = prefs.source
         val terms = prefs.searchTerms
-        require(terms.isNotEmpty()) { "No search terms configured" }
+        require(mode == Source.APOD || terms.isNotEmpty()) { "No search terms configured" }
 
         val target = prefs.target
         val setHome = only?.contains(Preview.HOME) ?: (target != Target.LOCK)
@@ -38,14 +39,15 @@ class WallpaperChanger(private val context: Context) {
         val sameImage = setHome && setLock && target == Target.BOTH_SAME
         val needed = if (setHome && setLock && !sameImage) 2 else 1
 
-        // Favourites, when included, are one more entry in the draw alongside the search terms.
-        val useFavorites = prefs.includeFavorites && prefs.favorites.isNotEmpty() &&
-            (terms + FAVORITES).random() == FAVORITES
-        var source = "favorites"
-        val picked = (if (useFavorites) pickFavorites(needed) else null) ?: run {
-            val term = terms.random()
-            source = "\"$term\""
-            pickFromSearch(term, needed)
+        // "Both": a new NASA picture goes first (on the home screen, when the screens differ).
+        val newApod = if (mode == Source.BOTH) pickNewApod() else null
+        val (picked, source) = when {
+            newApod == null -> pickUsual(mode, terms, needed)
+            needed == 1 -> listOf(newApod) to apodLabel(newApod)
+            else -> {
+                val term = terms.random()
+                (listOf(newApod) + pickFromSearch(term, 1)) to "${apodLabel(newApod)} and \"$term\""
+            }
         }
 
         val first = picked[0]
@@ -59,8 +61,97 @@ class WallpaperChanger(private val context: Context) {
         return status("Updated ${now()} from $source")
     }
 
+    /**
+     * The normal draw: one of the search terms, or the NASA picture of the day when that's the
+     * source. Favourites, when included, are one more entry in the draw.
+     */
+    private fun pickUsual(mode: Source, terms: List<String>, needed: Int): Pair<List<Picked>, String> {
+        val pool = if (mode == Source.APOD) listOf(APOD) else terms
+        if (prefs.includeFavorites && prefs.favorites.isNotEmpty() && (pool + FAVORITES).random() == FAVORITES) {
+            pickFavorites(needed)?.let { return it to "favorites" }
+        }
+        val entry = pool.random()
+        if (entry == APOD) return pickApod(needed).let { it to apodLabel(it[0]) }
+        return pickFromSearch(entry, needed) to "\"$entry\""
+    }
+
+    private fun apodLabel(pick: Picked) = "NASA APOD" + (pick.wallpaper.title?.let { ": $it" } ?: "")
+
+    /**
+     * The latest NASA picture, if it hasn't been used or tried yet. Each day's picture is tried
+     * once: if it's a video day, or too small for the screen, the day is skipped. Returns null
+     * (search instead) when there's nothing new or NASA can't be reached.
+     */
+    private fun pickNewApod(): Picked? {
+        val latest = try {
+            ApodSource.recent().firstOrNull()
+        } catch (e: IOException) {
+            Log.w(TAG, "NASA picture of the day unavailable: ${e.message}")
+            null
+        } ?: return null
+        if (latest.id == prefs.sp.getString(KEY_APOD_TRIED, null) || latest.id in prefs.used || latest.id in prefs.blocked) {
+            return null
+        }
+        val bytes = try {
+            WallhavenSource.download(latest.imageUrl)
+        } catch (e: IOException) {
+            Log.w(TAG, "Couldn't download ${latest.imageUrl}: ${e.message}")
+            return null // try again next change
+        }
+        prefs.sp.edit().putString(KEY_APOD_TRIED, latest.id).apply()
+        if (!bigEnough(bytes)) return null
+        val (width, height) = screenSize()
+        return render(bytes, width, height)?.let { Picked(latest, bytes, it) }
+    }
+
+    /**
+     * NASA as the only source: today's picture if it hasn't been used, otherwise a random one
+     * from the last 30 days, then repeats. Pictures too small for the screen are skipped; if
+     * none of the ones tried is big enough, the biggest is used anyway rather than failing.
+     */
+    private fun pickApod(needed: Int): List<Picked> {
+        val entries = ApodSource.recent().filter { it.id !in prefs.blocked }
+        if (entries.isEmpty()) throw IllegalStateException("NASA's picture of the day isn't available right now")
+        val used = prefs.used.toSet()
+        val onScreen = Preview.entries.mapNotNull { prefs.currentId(it) }.toSet()
+        val latest = entries.first().takeIf { it.id !in used }
+        val fresh = entries.filter { it.id !in used && it != latest }.shuffled()
+        val repeats = entries.filter { it.id in used && it.id !in onScreen }.shuffled()
+        val tooSmall = mutableListOf<Pair<Wallpaper, ByteArray>>()
+        val picked = download((listOfNotNull(latest) + fresh + repeats).take(MAX_DOWNLOADS), needed) { w, bytes ->
+            bigEnough(bytes).also { if (!it) tooSmall += w to bytes }
+        }.toMutableList()
+        if (picked.size < needed) {
+            val (width, height) = screenSize()
+            for ((w, bytes) in tooSmall.sortedByDescending { (_, b) -> bounds(b).let { it.first * it.second } }) {
+                if (picked.size == needed) break
+                render(bytes, width, height)?.let { picked += Picked(w, bytes, it) }
+            }
+        }
+        if (picked.isEmpty()) throw IOException("Couldn't download NASA's picture of the day")
+        return picked
+    }
+
+    private fun bounds(bytes: ByteArray): Pair<Int, Int> {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+        return o.outWidth to o.outHeight
+    }
+
+    /**
+     * Same size rule as for Wallhaven: with "Sharp images only", at least as large as the screen
+     * (as wide as the parallax image, when that's on); otherwise at least 1080 pixels each way.
+     */
+    private fun bigEnough(bytes: ByteArray): Boolean {
+        val (w, h) = bounds(bytes)
+        if (!prefs.sharpOnly) return min(w, h) >= 1080
+        val (width, height) = screenSize()
+        val minWidth = if (prefs.parallax) (width * PARALLAX_WIDTH).roundToInt() else width
+        return w >= minWidth && h >= height
+    }
+
     private fun pickFromSearch(term: String, needed: Int): List<Picked> {
-        val candidates = findCandidates(buildQuery(term), needed)
+        val candidates = findCandidates(term, needed)
         if (candidates.isEmpty()) throw IllegalStateException("Wallhaven has no results for \"$term\"")
         val picked = download(candidates.take(MAX_DOWNLOADS), needed)
         if (picked.isEmpty()) throw IOException("Couldn't download a usable image")
@@ -81,7 +172,12 @@ class WallpaperChanger(private val context: Context) {
         return download(choices, needed).takeIf { it.size == needed }
     }
 
-    private fun download(candidates: List<Wallpaper>, needed: Int): List<Picked> {
+    /** Downloads candidates in order until [needed] are usable; [accept] can turn one down. */
+    private fun download(
+        candidates: List<Wallpaper>,
+        needed: Int,
+        accept: (Wallpaper, ByteArray) -> Boolean = { _, _ -> true },
+    ): List<Picked> {
         val (width, height) = screenSize()
         val picked = mutableListOf<Picked>()
         for (wallpaper in candidates) {
@@ -92,6 +188,7 @@ class WallpaperChanger(private val context: Context) {
                 Log.w(TAG, "Skipping ${wallpaper.imageUrl}: ${e.message}")
                 continue
             }
+            if (!accept(wallpaper, bytes)) continue
             render(bytes, width, height)?.let { picked += Picked(wallpaper, bytes, it) }
         }
         return picked
@@ -194,38 +291,51 @@ class WallpaperChanger(private val context: Context) {
      * parallax image, when that's on) are used, so nothing is scaled up and looks soft; if a search
      * has none that big, it falls back to the 1080p minimum rather than failing. If everything has
      * been used, falls back to repeats. Blocked images are never returned.
+     *
+     * With "Strict term matching", the walk first keeps only images tagged with the term itself
+     * (see [TagCheck]), portrait and then landscape when portrait is preferred. Only if that finds
+     * nothing at all, not even a repeat, does it search again the normal way.
      */
     private fun findCandidates(term: String, needed: Int): List<Wallpaper> {
+        val query = buildQuery(term)
         val history = prefs.used.toSet()
         val blocked = prefs.blocked
-        val fresh = LinkedHashMap<String, Wallpaper>()
-        val seen = LinkedHashMap<String, Wallpaper>()
         val passes = if (prefs.preferPortrait) listOf(true, false) else listOf(false)
         val (width, height) = screenSize()
         val minWidth = if (prefs.parallax) (width * PARALLAX_WIDTH).roundToInt() else width
-        for (relaxed in if (prefs.sharpOnly) listOf(false, true) else listOf(true)) {
-            for (portrait in passes) {
-                val atleast = when {
-                    !relaxed -> "${minWidth}x$height"
-                    portrait -> "1080x1920"
-                    else -> "1920x1080"
-                }
-                var page = 1
-                while (fresh.size < needed + SPARE && page <= MAX_PAGES) {
-                    val result = WallhavenSource.search(term, prefs.sort, portrait, atleast, page)
-                    for (w in result.wallpapers) {
-                        if (w.id in blocked) continue
-                        seen.putIfAbsent(w.id, w)
-                        if (w.id !in history) fresh.putIfAbsent(w.id, w)
+        val check = TagCheck(context, term)
+        for (strict in if (prefs.strictTerms) listOf(true, false) else listOf(false)) {
+            val fresh = LinkedHashMap<String, Wallpaper>()
+            val seen = LinkedHashMap<String, Wallpaper>()
+            for (relaxed in if (prefs.sharpOnly) listOf(false, true) else listOf(true)) {
+                for (portrait in passes) {
+                    val atleast = when {
+                        !relaxed -> "${minWidth}x$height"
+                        portrait -> "1080x1920"
+                        else -> "1920x1080"
                     }
-                    if (page >= result.lastPage) break
-                    page++
+                    var page = 1
+                    while (fresh.size < needed + SPARE && page <= MAX_PAGES) {
+                        val result = WallhavenSource.search(query, prefs.sort, portrait, atleast, page)
+                        for (w in result.wallpapers) {
+                            if (w.id in blocked) continue
+                            val isFresh = w.id !in history
+                            // Look up only the fresh images we'd still use; repeats count if checked before.
+                            if (strict && !check.matches(w.id, lookUp = isFresh && fresh.size < needed + SPARE)) continue
+                            seen.putIfAbsent(w.id, w)
+                            if (isFresh) fresh.putIfAbsent(w.id, w)
+                        }
+                        if (page >= result.lastPage || (strict && !check.canCheck)) break
+                        page++
+                    }
+                    if (fresh.size >= needed) break
                 }
-                if (fresh.size >= needed) break
+                if (seen.isNotEmpty()) break
             }
-            if (seen.isNotEmpty()) break
+            if (fresh.size >= needed) return fresh.values.toList()
+            if (seen.isNotEmpty()) return (fresh.values + seen.values.shuffled()).distinct()
         }
-        return if (fresh.size >= needed) fresh.values.toList() else (fresh.values + seen.values.shuffled()).distinct()
+        return emptyList()
     }
 
     /** Re-applies the current adjustments to the wallpapers last set, without downloading anything. */
@@ -329,6 +439,10 @@ class WallpaperChanger(private val context: Context) {
         private const val PARALLAX_WIDTH = 1.5f
         /** Stands in for "pick a favourite" in the daily draw. */
         private const val FAVORITES = "<favorites>"
+        /** Stands in for "NASA picture of the day" in the draw. */
+        private const val APOD = "<apod>"
+        /** The latest NASA picture already tried in "Both" mode (used, or skipped as too small). */
+        private const val KEY_APOD_TRIED = "apodTried"
 
         /** Wallhaven tags that mark artwork rather than photos. */
         private val PHOTO_EXCLUDE = listOf(

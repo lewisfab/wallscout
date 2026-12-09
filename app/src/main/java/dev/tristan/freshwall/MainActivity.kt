@@ -66,14 +66,11 @@ class MainActivity : AppCompatActivity() {
         Logotype.apply(findViewById(R.id.title), findViewById(R.id.logoMark))
 
         // Image source
-        // Credit Wallhaven, with the site name linked.
-        findViewById<TextView>(R.id.credit).apply {
-            val str = android.text.SpannableString(text)
-            val start = text.indexOf("wallhaven.cc")
-            str.setSpan(android.text.style.URLSpan("https://wallhaven.cc"), start, start + "wallhaven.cc".length, 0)
-            text = str
-            movementMethod = android.text.method.LinkMovementMethod.getInstance()
+        bindDropdown(R.id.source, Source.entries.map { it.label }, prefs.source.ordinal) {
+            prefs.source = Source.entries[it]
+            showSource()
         }
+        showSource()
         bindChips(R.id.searchChips, "Add search terms", "mountains, city at night", prefs.searchTerms, keepOne = true) {
             prefs.setSearchTerms(it)
         }
@@ -81,6 +78,7 @@ class MainActivity : AppCompatActivity() {
             prefs.setExcludeTerms(it)
         }
         bindSwitch(R.id.photosOnly, prefs.photosOnly) { prefs.photosOnly = it }
+        bindSwitch(R.id.strictTerms, prefs.strictTerms) { prefs.strictTerms = it }
         bindSwitch(R.id.includeFavorites, prefs.includeFavorites) { prefs.includeFavorites = it }
         bindDropdown(R.id.sort, Sort.entries.map { it.label }, prefs.sort.ordinal) { prefs.sort = Sort.entries[it] }
 
@@ -499,6 +497,48 @@ class MainActivity : AppCompatActivity() {
         input.requestFocus()
     }
 
+    /**
+     * Credits the image source(s), with the site names linked, and hides the Wallhaven search
+     * settings when NASA's picture of the day is the only source.
+     */
+    private fun showSource() {
+        val source = prefs.source
+        val text = when (source) {
+            Source.WALLHAVEN -> "Images from wallhaven.cc, safe-for-work only (NSFW is always excluded). " +
+                "Tap a preview to see its page, uploader and original source."
+            Source.APOD -> "Images from NASA's Astronomy Picture of the Day (science.nasa.gov/apod). " +
+                "Tap a preview to see its page and credit."
+            Source.BOTH -> "Images from NASA's Astronomy Picture of the Day (science.nasa.gov/apod) and " +
+                "wallhaven.cc, safe-for-work only (NSFW is always excluded). Tap a preview to see its page and credit."
+        }
+        findViewById<TextView>(R.id.credit).apply {
+            val str = android.text.SpannableString(text)
+            for ((name, url) in listOf("wallhaven.cc" to "https://wallhaven.cc", "science.nasa.gov/apod" to "https://science.nasa.gov/apod/")) {
+                val start = text.indexOf(name)
+                if (start >= 0) str.setSpan(android.text.style.URLSpan(url), start, start + name.length, 0)
+            }
+            this.text = str
+            movementMethod = android.text.method.LinkMovementMethod.getInstance()
+        }
+        findViewById<TextView>(R.id.apodNote).apply {
+            val limits = "Video days are skipped, and some pictures are wide, small or have labels on them, " +
+                "so they may be cropped or look soft."
+            this.text = when (source) {
+                Source.WALLHAVEN -> ""
+                Source.APOD -> "NASA posts one picture a day. Wallscout uses each new one once, then picks " +
+                    "from the last 30 days for other changes. $limits"
+                Source.BOTH -> "NASA posts one picture a day. Wallscout uses each new one once, at your next " +
+                    "change, and searches Wallhaven the rest of the time. $limits"
+            }
+            visibility = if (source == Source.WALLHAVEN) View.GONE else View.VISIBLE
+        }
+        findViewById<TextView>(R.id.includeFavoritesLabel).text =
+            if (source == Source.APOD) "Sometimes use a favorite instead of the Astronomy Picture of the Day" else "Favorites count as one more search term"
+        val wallhaven = if (source == Source.APOD) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.wallhavenTerms).visibility = wallhaven
+        findViewById<View>(R.id.wallhavenFilters).visibility = wallhaven
+    }
+
     private fun bindSwitch(id: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
         findViewById<MaterialSwitch>(id).apply {
             isChecked = checked
@@ -508,11 +548,25 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * A drop-down that always lists every item. The stock adapter filters the list by the text in
+     * the box, so after one pick it only offered items starting with that text, and the position
+     * passed to the click listener was in that shorter list (picking the wrong setting).
+     */
     private fun bindDropdown(id: Int, items: List<String>, selected: Int, onPick: (Int) -> Unit) {
         findViewById<MaterialAutoCompleteTextView>(id).apply {
-            setSimpleItems(items.toTypedArray())
+            setAdapter(object : android.widget.ArrayAdapter<String>(context, com.google.android.material.R.layout.m3_auto_complete_simple_item, items) {
+                private val all = object : android.widget.Filter() {
+                    override fun performFiltering(constraint: CharSequence?) =
+                        FilterResults().apply { values = items; count = items.size }
+                    override fun publishResults(constraint: CharSequence?, results: FilterResults?) = notifyDataSetChanged()
+                }
+                override fun getFilter() = all
+            })
             setText(items[selected], false)
-            setOnItemClickListener { _, _, position, _ -> onPick(position) }
+            setOnItemClickListener { parent, _, position, _ ->
+                onPick(items.indexOf(parent.getItemAtPosition(position) as String))
+            }
         }
     }
 }
