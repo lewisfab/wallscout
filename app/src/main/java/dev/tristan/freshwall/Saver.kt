@@ -18,7 +18,7 @@ object Saver {
                 val mime = if (ext == "png") "image/png" else "image/jpeg"
                 val resolver = activity.contentResolver
                 val values = ContentValues().apply {
-                    put(MediaStore.Images.Media.DISPLAY_NAME, "wallhaven-${entry.id}.$ext")
+                    put(MediaStore.Images.Media.DISPLAY_NAME, (if (entry.id.startsWith("apod-")) entry.id else "wallhaven-${entry.id}") + ".$ext")
                     put(MediaStore.Images.Media.MIME_TYPE, mime)
                     put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Wallscout")
                     put(MediaStore.Images.Media.IS_PENDING, 1)

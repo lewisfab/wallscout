@@ -25,7 +25,7 @@ class PreviewPanel(
     private val onTrash: ((Preview) -> Unit)? = null,
     private val onRefresh: ((Preview) -> Unit)? = null,
     private val onStar: ((Preview) -> Unit)? = null,
-    /** Tapping an image; null opens its Wallhaven page. */
+    /** Tapping an image; null opens its page (Wallhaven or NASA). */
     private val onImageTap: ((Preview) -> Unit)? = null,
 ) {
     private class Views(
@@ -87,7 +87,7 @@ class PreviewPanel(
         }
     }
 
-    /** Tapping a thumbnail opens the image's Wallhaven page. */
+    /** Tapping a thumbnail opens the image's page (Wallhaven or NASA). */
     private fun showOne(preview: Preview): Boolean {
         val v = views.getValue(preview)
         val bitmap = BitmapFactory.decodeFile(preview.file(activity).path)

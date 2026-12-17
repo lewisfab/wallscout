@@ -31,7 +31,7 @@
                 style="@style/Label"
                 android:layout_marginBottom="12dp"
                 android:layout_marginStart="4dp"
-                android:text="Tap an image to set it again, open it on Wallhaven, or block it" />
+                android:text="Tap an image to set it again, open its page, or block it" />
 
             <TextView
                 android:id="@+id/empty"

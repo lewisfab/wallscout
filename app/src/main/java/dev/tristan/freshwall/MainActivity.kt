@@ -347,15 +347,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Tapping a preview: open its Wallhaven page or save the full image to Photos. */
+    /** Tapping a preview: open the image's page (Wallhaven or NASA) or save the full image to Photos. */
     private fun imageMenu(preview: Preview) {
         val id = prefs.currentId(preview) ?: return
         val entry = prefs.findEntry(id)
-        val options = listOf("Open on Wallhaven") + if (entry != null) listOf("Save to Photos") else emptyList()
+        val pageUrl = prefs.sp.getString(preview.urlKey, null)
+        val options = listOf(openPageLabel(pageUrl)) + if (entry != null) listOf("Save to Photos") else emptyList()
         MaterialAlertDialogBuilder(this)
             .setItems(options.toTypedArray()) { _, which ->
                 if (which == 0) {
-                    prefs.sp.getString(preview.urlKey, null)?.let { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
+                    pageUrl?.let { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
                 } else if (entry != null) {
                     Saver.saveToPhotos(this, entry)
                 }

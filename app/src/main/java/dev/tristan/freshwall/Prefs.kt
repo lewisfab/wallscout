@@ -2,6 +2,7 @@ package dev.tristan.freshwall
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -47,6 +48,17 @@ enum class Preview(val scope: String, val urlKey: String, val idKey: String, val
 /** A wallpaper that was set recently, with a small thumbnail kept on disk. */
 data class RecentEntry(val id: String, val pageUrl: String, val imageUrl: String, val time: Long) {
     fun thumbFile(context: Context) = File(File(context.filesDir, "history"), "$id.jpg")
+}
+
+/** Menu label for opening an image's page, named after the site it came from. */
+fun openPageLabel(pageUrl: String?): String {
+    val host = pageUrl?.let { Uri.parse(it).host }.orEmpty()
+    return when {
+        host.endsWith("nasa.gov") -> "Open on NASA"
+        host.endsWith("wallhaven.cc") -> "Open on Wallhaven"
+        host.endsWith("reddit.com") -> "Open on Reddit"
+        else -> "Open source page"
+    }
 }
 
 class Prefs(private val context: Context) {

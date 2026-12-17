@@ -25,7 +25,7 @@ import java.time.format.DateTimeFormatter
 
 /**
  * Grid of recent wallpapers, or of favourites when started with [EXTRA_FAVORITES]. Tap one to set
- * it again, open it on Wallhaven, (un)favourite or block it; the star on each toggles favourite.
+ * it again, open its page, (un)favourite or block it; the star on each toggles favourite.
  */
 class HistoryActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
@@ -42,7 +42,7 @@ class HistoryActivity : AppCompatActivity() {
             setNavigationOnClickListener { finish() }
         }
         if (favoritesMode) {
-            findViewById<TextView>(R.id.hint).text = "Tap an image to set it, open it on Wallhaven, or remove it"
+            findViewById<TextView>(R.id.hint).text = "Tap an image to set it, open its page, or remove it"
             findViewById<TextView>(R.id.empty).text = "No favorites yet.\nTap the star on a wallpaper to save it here."
         }
         findViewById<View>(R.id.root).setOnApplyWindowInsetsListener { v, insets ->
@@ -144,7 +144,8 @@ class HistoryActivity : AppCompatActivity() {
             Target.LOCK -> listOf("Set as wallpaper" to lock)
         }
         val favoriteLabel = if (prefs.isFavorite(entry.id)) "Remove from favorites" else "Add to favorites"
-        val labels = setOptions.map { it.first } + listOf("Open on Wallhaven", "Save to Photos", favoriteLabel, "Block")
+        val openLabel = openPageLabel(entry.pageUrl)
+        val labels = setOptions.map { it.first } + listOf(openLabel, "Save to Photos", favoriteLabel, "Block")
         MaterialAlertDialogBuilder(this)
             .setItems(labels.toTypedArray()) { _, which ->
                 when {
@@ -153,7 +154,7 @@ class HistoryActivity : AppCompatActivity() {
                         Scheduler.setAgain(this, entry.id, setOptions[which].second)
                         finish() // back to the main screen to watch it change
                     }
-                    labels[which] == "Open on Wallhaven" -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(entry.pageUrl)))
+                    labels[which] == openLabel -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(entry.pageUrl)))
                     labels[which] == "Save to Photos" -> Saver.saveToPhotos(this, entry)
                     labels[which] == favoriteLabel -> toggleFavorite(entry)
                     else -> confirmBlock(entry)
